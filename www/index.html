@@ -4,14 +4,58 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pamsimas 02 Sidoarjo Cepu</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:16px;margin:0;color:#111}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .tabs{display:flex;gap:8px;margin-bottom:12px}
+    button{padding:8px 14px;border:1px solid #ccc;background:#f5f5f5;border-radius:8px;font-weight:600}
+    button.active{background:#0f5c8d;color:#fff;border-color:#0f5c8d}
+    .wrap{overflow-x:auto;border:1px solid #ddd;border-radius:8px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;white-space:nowrap}
+    th{background:#f0f6fa}
+    .msg{color:#666;font-size:13px;padding:12px}
+  </style>
 </head>
-<body style="font-family:system-ui,sans-serif;padding:20px;">
-  <header style="display:flex;align-items:center;gap:12px;">
+<body>
+  <header>
     <img src="./logo-pamsimas.png" alt="Logo Pamsimas 02 Sidoarjo Cepu" width="56" height="56" />
     <div>
-      <h1 style="margin:0;font-size:22px;">Pamsimas 02 Sidoarjo Cepu</h1>
-      <p style="margin:4px 0 0;color:#444;">Aplikasi pengelolaan air bersih — tahap awal.</p>
+      <h1 style="margin:0;font-size:20px;">Pamsimas 02 Sidoarjo Cepu</h1>
+      <p style="margin:2px 0 0;color:#444;font-size:13px;">Data Live Google Sheets 2026 &amp; 2027</p>
     </div>
   </header>
-</body>
-</html>
+
+  <div class="tabs">
+    <button id="tab-2026" class="active" onclick="showTab('2026')">Data 2026</button>
+    <button id="tab-2027" onclick="showTab('2027')">Data 2027</button>
+  </div>
+
+  <div id="status" class="msg">Memuat data...</div>
+  <div class="wrap"><table id="tbl"></table></div>
+
+  <script>
+    const SHEETS = {
+      '2026': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRwO6WTfJ4_1UA04Z_SyvL-09c5oOkT1qLMkCFSjh5MnKnvzHqGUW8yFk4qrA7FGn35wV7Ou4bhapaU/pub?output=csv',
+      '2027': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vShicxXRUalMNAis6-0VRqBC3Bx5oOwb2jgiR1EFqDjRH8oFo8sMQ3taYLFAHhQyTSoulB62F-Op3x_/pub?output=csv'
+    };
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/).filter(Boolean);
+      return lines.map(line => {
+        const out = [];
+        let cur = '', q = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { q = !q; }
+          else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+          else { cur += ch; }
+        }
+        out.push(cur.trim());
+        return out;
+      });
+    }
+
+    function escapeHTML(str) {
+
+    
