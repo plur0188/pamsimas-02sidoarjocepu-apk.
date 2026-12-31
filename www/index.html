@@ -57,5 +57,53 @@
     }
 
     function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-    
+    async function showTab(year) {
+      document.getElementById('tab-2026').classList.toggle('active', year === '2026');
+      document.getElementById('tab-2027').classList.toggle('active', year === '2027');
+      const status = document.getElementById('status');
+      const tbl = document.getElementById('tbl');
+      status.textContent = 'Memuat data ' + year + '...';
+      tbl.innerHTML = '';
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const sep = SHEETS[year].includes('?') ? '&' : '?';
+        const url = SHEETS[year] + sep + 't=' + Date.now();
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const text = await res.text();
+        if (/<!doctype html>|<html/i.test(text)) {
+          throw new Error('Bukan CSV (kemungkinan butuh izin/login)');
+        }
+
+        const rows = parseCSV(text);
+        if (!rows.length) { status.textContent = 'Data kosong.'; return; }
+
+        const thead = '<thead><tr>' + rows[0].map(h => `<th>${escapeHTML(h)}</th>`).join('') + '</tr></thead>';
+        const tbody = '<tbody>' + rows.slice(1).map(r =>
+          '<tr>' + r.map(c => `<td>${escapeHTML(c)}</td>`).join('') + '</tr>'
+        ).join('') + '</tbody>';
+        tbl.innerHTML = thead + tbody;
+        status.textContent = `Menampilkan ${rows.length - 1} baris (Tahun ${year}).`;
+      } catch (e) {
+        clearTimeout(timer);
+        const reason = e.name === 'AbortError' ? 'Timeout (lebih dari 10 detik)' : e.message;
+        status.textContent = `Gagal memuat data ${year}: ${reason}`;
+      }
+    }
+
+    showTab('2026');
+  </script>
+</body>
+</html>
