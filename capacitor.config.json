@@ -1,5 +1,9 @@
 {
   "appId": "com.pamsimas02.sidoarjocepu",
   "appName": "Pamsimas 02 Sidoarjo Cepu",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://laporanpamsimas02sidoarjocepu.netlify.app/",
+    "cleartext": false
+  }
 }
