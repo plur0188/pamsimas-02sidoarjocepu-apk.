@@ -32,6 +32,47 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Set WebView initial scale
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          import re
+
+          matches = list(Path("android/app/src/main").rglob("MainActivity.java"))
+          if not matches:
+              raise SystemExit("MainActivity.java not found")
+
+          path = matches[0]
+          code = path.read_text(encoding="utf-8")
+
+          if "android.webkit.WebSettings" not in code:
+              code = code.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import com.getcapacitor.BridgeActivity;\nimport android.webkit.WebSettings;\nimport android.webkit.WebView;",
+                  1,
+              )
+
+          snippet = """
+        android.webkit.WebView wv = getBridge().getWebView();
+        if (wv != null) {
+            WebSettings ws = wv.getSettings();
+            ws.setUseWideViewPort(true);
+            ws.setLoadWithOverviewMode(true);
+            wv.setInitialScale(85);
+        }"""
+
+          if "setInitialScale(" not in code:
+              code = re.sub(
+                  r"(super\.onCreate\(savedInstanceState\);)",
+                  r"\1" + snippet,
+                  code,
+                  count=1,
+              )
+
+          path.write_text(code, encoding="utf-8")
+          print("Updated:", path)
+          EOF
+
       - name: Build Debug APK
         working-directory: android
         run: ./gradlew assembleDebug
@@ -42,4 +83,3 @@ jobs:
           name: pamsimas-02-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
